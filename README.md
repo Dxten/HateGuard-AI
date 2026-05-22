@@ -265,5 +265,5 @@ These files help reviewers quickly understand model behavior without running tra
 
 ## Author
 
-Built by Dinraj K Dinesh as an NLP and deep learning project for hate speech detection.
+Built by Sandesh Awate  as an NLP and deep learning project for hate speech detection.
 
