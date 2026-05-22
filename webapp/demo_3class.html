@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HateGuard AI - 3-Class Hate Speech Detection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .main-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .header-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header-title {
+            color: #667eea;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .class-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 5px;
+        }
+        .badge-safe { background: #28a745; color: white; }
+        .badge-offensive { background: #fd7e14; color: white; }
+        .badge-hate { background: #dc3545; color: white; }
+        .test-input-area {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .result-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 5px solid #ccc;
+            transition: all 0.3s;
+        }
+        .result-safe {
+            border-left-color: #28a745;
+            background: #f0fff0;
+        }
+        .result-offensive {
+            border-left-color: #fd7e14;
+            background: #fff5e6;
+        }
+        .result-hate {
+            border-left-color: #dc3545;
+            background: #fff0f0;
+        }
+        .probability-bar {
+            height: 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+        }
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .class-info {
+            font-size: 0.85rem;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .info-safe { background: #d4edda; color: #155724; }
+        .info-offensive { background: #fff3cd; color: #856404; }
+        .info-hate { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Header -->
+        <div class="header-card text-center">
+            <h1 class="header-title">
+                <i class="bi bi-shield-check"></i> HateGuard AI
+                <span class="class-badge badge-safe">3-CLASS</span>
+            </h1>
+            <p class="text-muted mb-0">Advanced Hate Speech Detection with Severity Levels</p>
+            <small class="text-muted">
+                <span class="badge bg-success">Safe</span>
+                <span class="badge bg-warning text-dark">Offensive</span>
+                <span class="badge bg-danger">Hate</span>
+            </small>
+        </div>
+
+        <!-- Test Input Area -->
+        <div class="test-input-area">
+            <h5 class="mb-3"><i class="bi bi-chat-square-text"></i> Test Comment</h5>
+            <form onsubmit="analyzeText(event)">
+                <div class="mb-3">
+                    <textarea class="form-control" id="commentInput" rows="3" 
+                              placeholder="Enter comment in English, Hinglish, or Hindi..." required></textarea>
+                    <small class="text-muted">Try: "BSDK" or "I love this content!"</small>
+                </div>
+                <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                    <i class="bi bi-search"></i> Analyze
+                </button>
+                <button type="button" class="btn btn-outline-secondary ms-2" onclick="loadExamples()">
+                    <i class="bi bi-magic"></i> Load Examples
+                </button>
+            </form>
+            <div class="loading-spinner" id="loadingSpinner">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="text-muted mt-2">Analyzing with AI model...</p>
+            </div>
+        </div>
+
+        <!-- Results Area -->
+        <div id="resultsArea"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE = 'http://localhost:5001/api';
+        let testCount = 0;
+
+        // Analyze text
+        async function analyzeText(event) {
+            event.preventDefault();
+            const text = document.getElementById('commentInput').value.trim();
+            if (!text) return;
+
+            document.getElementById('loadingSpinner').style.display = 'block';
+            document.getElementById('analyzeBtn').disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE}/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const result = await response.json();
+                
+                if (response.status === 503) {
+                    alert('❌ Backend not ready!\n\nPlease run:\npython train_3class_hate_detection.py\n\nThen start the backend with:\npython webapp/backend/app_3class.py');
+                    return;
+                }
+                
+                displayResult(result);
+                testCount++;
+                document.getElementById('commentInput').value = '';
+            } catch (error) {
+                alert('Error analyzing text: ' + error.message + '\n\nMake sure backend is running on http://localhost:5001');
+            } finally {
+                document.getElementById('loadingSpinner').style.display = 'none';
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        }
+
+        // Display result
+        function displayResult(result) {
+            const predictionClass = `result-${result.prediction}`;
+            const infoClass = `info-${result.prediction}`;
+            const icon = result.icon || '🔍';
+            
+            const probabilitiesHtml = Object.entries(result.probabilities)
+                .map(([cls, prob]) => {
+                    const color = cls === 'safe' ? 'bg-success' : cls === 'offensive' ? 'bg-warning' : 'bg-danger';
+                    const label = cls.charAt(0).toUpperCase() + cls.slice(1);
+                    return `
+                        <div class="col-4">
+                            <small>${label}</small>
+                            <div class="progress probability-bar">
+                                <div class="progress-bar ${color}" style="width: ${(prob * 100).toFixed(0)}%"></div>
+                            </div>
+                            <small>${(prob * 100).toFixed(1)}%</small>
+                        </div>
+                    `;
+                }).join('');
+
+            const html = `
+                <div class="result-card ${predictionClass}">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h4 class="mb-0">
+                            ${icon} ${result.prediction_label}
+                            <span class="badge bg-${result.severity} ms-2">${(result.confidence * 100).toFixed(1)}%</span>
+                        </h4>
+                    </div>
+                    
+                    <div class="class-info ${infoClass}">
+                        <strong>Description:</strong> ${result.description}
+                    </div>
+                    
+                    <div class="mt-3 p-3 bg-white rounded">
+                        <strong>Original:</strong> ${escapeHtml(result.text)}
+                    </div>
+                    
+                    <div class="mt-2 p-2 bg-light rounded small">
+                        <strong>Cleaned:</strong> ${escapeHtml(result.cleaned)}
+                    </div>
+                    
+                    <div class="mt-3">
+                        <strong>Class Probabilities:</strong>
+                        <div class="row g-2 mt-2">
+                            ${probabilitiesHtml}
+                        </div>
+                    </div>
+                    
+                    ${result.flagged ? `<div class="alert alert-${result.severity === 'red' ? 'danger' : 'warning'} mt-3 mb-0 small">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        ${result.prediction === 'hate' ? 'This content was flagged as HATE SPEECH.' : 'This content contains OFFENSIVE language.'}
+                    </div>` : '<div class="alert alert-success mt-3 mb-0 small"><i class="bi bi-check-circle"></i> This content is safe.</div>'}
+                    
+                    <div class="text-muted mt-2 small">
+                        <small>Model: 3-Class BiLSTM | Languages: English, Hinglish, Hindi</small>
+                    </div>
+                </div>
+            `;
+
+            const resultsArea = document.getElementById('resultsArea');
+            resultsArea.insertAdjacentHTML('afterbegin', html);
+        }
+
+        // Load example comments
+        function loadExamples() {
+            const examples = [
+                // Safe examples
+                "I love this content! Keep it up 🔥",
+                "This is amazing and wonderful",
+                "Yaar tu toh great hai!",
+                "Aaj mood kharab hai",
+                "यह बहुत अच्छा है",
+                
+                // Offensive examples
+                "You're such an idiot lmao",
+                "Tum bahut bura insaan ho yaar",
+                "bakwas band kar",
+                
+                // Hate examples
+                "BSDK",
+                "Teri maa ki chut bc",
+                "bhosdike kaminey"
+            ];
+            
+            const randomExample = examples[Math.floor(Math.random() * examples.length)];
+            document.getElementById('commentInput').value = randomExample;
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Auto-check health on load
+        window.addEventListener('load', () => {
+            setTimeout(async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/health`);
+                    const data = await response.json();
+                    if (data.status === 'ok') {
+                        console.log('✅ Backend connected:', data);
+                    } else {
+                        console.warn('⚠️ Backend not ready:', data);
+                    }
+                } catch (error) {
+                    console.error('❌ Cannot connect to backend. Make sure it\'s running on http://localhost:5001');
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

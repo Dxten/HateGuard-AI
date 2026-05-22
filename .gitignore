@@ -1,0 +1,45 @@
+# Python cache and local environments
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+.venv/
+venv/
+env/
+ENV/
+
+# Jupyter / notebook checkpoints
+.ipynb_checkpoints/
+
+# Local editor and tool folders
+.vscode/
+.idea/
+.qoder/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary files
+*.log
+out.txt
+tmp/
+temp/
+
+# Large external embeddings
+glove.6B.zip
+glove.6B.*d.txt
+
+# Generated inspection/cache folders
+__model_inspect__/
+
+# Duplicate downloaded project copy and bundled virtual environment
+HateGuard-AI-Real-time-Hate-speech-Detection-main/
+
+# Optional model artifacts. Remove these lines if you want to commit models under 100 MB.
+# *.keras
+# *.h5
+
+# Local clean copy prepared for manual GitHub upload
+_github_upload/

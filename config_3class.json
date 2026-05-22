@@ -1,0 +1,23 @@
+{
+  "vocab_size": 30000,
+  "max_seq_len": 50,
+  "embedding_dim": 100,
+  "lstm_units": 64,
+  "dropout_rate": 0.4,
+  "recurrent_dropout": 0.2,
+  "batch_size": 32,
+  "epochs": 20,
+  "learning_rate": 0.001,
+  "num_classes": 3,
+  "use_glove": true,
+  "class_names": [
+    "neutral",
+    "offensive",
+    "hate"
+  ],
+  "label_map": {
+    "0": "neutral",
+    "1": "offensive",
+    "2": "hate"
+  }
+}

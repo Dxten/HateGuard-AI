@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HateGuard AI - 3-Class Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .input-section textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .input-section textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 15px;
+            width: 100%;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .examples {
+            margin-top: 20px;
+        }
+
+        .examples h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .example-btn {
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .result-section {
+            display: none;
+        }
+
+        .result-card {
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .result-card.neutral {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .result-card.offensive {
+            background: linear-gradient(135deg, #f2994a 0%, #f2c94c 100%);
+            color: white;
+        }
+
+        .result-card.hate {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .prediction-icon {
+            font-size: 4em;
+            margin-bottom: 10px;
+        }
+
+        .prediction-label {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .confidence {
+            font-size: 1.3em;
+            opacity: 0.95;
+        }
+
+        .probabilities {
+            margin-top: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .prob-bar {
+            margin: 15px 0;
+        }
+
+        .prob-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .prob-track {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 25px;
+            overflow: hidden;
+        }
+
+        .prob-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .prob-fill.neutral {
+            background: linear-gradient(90deg, #11998e, #38ef7d);
+        }
+
+        .prob-fill.offensive {
+            background: linear-gradient(90deg, #f2994a, #f2c94c);
+        }
+
+        .prob-fill.hate {
+            background: linear-gradient(90deg, #eb3349, #f45c43);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-top: 10px;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .info-item strong {
+            display: block;
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .info-item span {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ HateGuard AI</h1>
+            <p>Advanced 3-Class Hate Speech Detection | English + Hinglish</p>
+        </div>
+
+        <div class="card input-section">
+            <h2 style="margin-bottom: 15px; color: #333;">Enter Text to Analyze</h2>
+            <textarea id="inputText" placeholder="Type or paste text here... (English, Hinglish, or Hindi)"></textarea>
+            <button class="btn" onclick="analyzeText()">🔍 Analyze Text</button>
+
+            <div class="examples">
+                <h3>Quick Examples:</h3>
+                <button class="example-btn" onclick="loadExample('neutral')">✅ Neutral</button>
+                <button class="example-btn" onclick="loadExample('offensive')">⚠️ Offensive</button>
+                <button class="example-btn" onclick="loadExample('hate')">🚨 Hate</button>
+                <button class="example-btn" onclick="loadExample('hinglish')">🇮🇳 Hinglish</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="color: white; font-size: 1.1em;">Analyzing text...</p>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-card" id="resultCard">
+                <div class="prediction-icon" id="predictionIcon"></div>
+                <div class="prediction-label" id="predictionLabel"></div>
+                <div class="confidence" id="confidence"></div>
+                <div class="status-badge" id="statusBadge"></div>
+            </div>
+
+            <div class="probabilities">
+                <h3 style="margin-bottom: 15px; color: #333;">Probability Breakdown</h3>
+                <div class="prob-bar">
+                    <div class="prob-label">
+                        <span>✅ Neutral</span>
+                        <span id="neutralProb">0%</span>
+                    </div>
+                    <div class="prob-track">
+                        <div class="prob-fill neutral" id="neutralBar" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="prob-bar">
+                    <div class="prob-label">
+                        <span>⚠️ Offensive</span>
+                        <span id="offensiveProb">0%</span>
+                    </div>
+                    <div class="prob-track">
+                        <div class="prob-fill offensive" id="offensiveBar" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="prob-bar">
+                    <div class="prob-label">
+                        <span>🚨 Hate</span>
+                        <span id="hateProb">0%</span>
+                    </div>
+                    <div class="prob-track">
+                        <div class="prob-fill hate" id="hateBar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3 style="margin-bottom: 15px; color: #333;">📊 Analysis Details</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <strong>Original Text</strong>
+                        <span id="originalText" style="font-size: 0.9em;"></span>
+                    </div>
+                    <div class="info-item">
+                        <strong>Cleaned Text</strong>
+                        <span id="cleanedText" style="font-size: 0.9em;"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5001/api/predict';
+
+        const examples = {
+            neutral: "I love this content! Keep up the great work 🔥",
+            offensive: "You're such an idiot, this is stupid",
+            hate: "All those people should die, they are the problem",
+            hinglish: "Yaar tu bahut bura insaan hai, teri maa ko main"
+        };
+
+        function loadExample(type) {
+            document.getElementById('inputText').value = examples[type];
+            analyzeText();
+        }
+
+        async function analyzeText() {
+            const text = document.getElementById('inputText').value.trim();
+            if (!text) {
+                alert('Please enter some text to analyze!');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                if (!response.ok) {
+                    throw new Error('API request failed');
+                }
+
+                const result = await response.json();
+                displayResult(result);
+            } catch (error) {
+                alert('Error: Could not connect to the server. Make sure the backend is running on port 5001.');
+                console.error('Error:', error);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function displayResult(result) {
+            const resultSection = document.getElementById('resultSection');
+            const resultCard = document.getElementById('resultCard');
+
+            // Remove old classes
+            resultCard.classList.remove('neutral', 'offensive', 'hate');
+
+            // Add appropriate class
+            resultCard.classList.add(result.prediction);
+
+            // Set prediction info
+            document.getElementById('predictionIcon').textContent = result.icon;
+            document.getElementById('predictionLabel').textContent = result.prediction_label;
+            document.getElementById('confidence').textContent = `Confidence: ${(result.confidence * 100).toFixed(2)}%`;
+            document.getElementById('statusBadge').textContent = result.description;
+
+            // Set probabilities
+            const probs = result.probabilities;
+            document.getElementById('neutralProb').textContent = (probs.neutral * 100).toFixed(2) + '%';
+            document.getElementById('neutralBar').style.width = (probs.neutral * 100) + '%';
+
+            document.getElementById('offensiveProb').textContent = (probs.offensive * 100).toFixed(2) + '%';
+            document.getElementById('offensiveBar').style.width = (probs.offensive * 100) + '%';
+
+            document.getElementById('hateProb').textContent = (probs.hate * 100).toFixed(2) + '%';
+            document.getElementById('hateBar').style.width = (probs.hate * 100) + '%';
+
+            // Set analysis details
+            document.getElementById('originalText').textContent = result.text;
+            document.getElementById('cleanedText').textContent = result.cleaned;
+
+            // Show result
+            resultSection.style.display = 'block';
+        }
+
+        // Allow Enter key to analyze (Ctrl+Enter or Shift+Enter)
+        document.getElementById('inputText').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && (e.ctrlKey || e.shiftKey)) {
+                analyzeText();
+            }
+        });
+    </script>
+</body>
+</html>
